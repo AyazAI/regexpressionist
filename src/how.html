@@ -1,0 +1,15 @@
+<section class="how">
+<div><h2>How a regex adds up</h2>
+<p>A regex has no numbers, so the network counts by moving. <code>(?:\12.)?</code> means: if test 12 passed, step one character forward. A neuron is a row of those steps. How far the match has walked is its total.</p>
+<p>Then <code>(?!.{490})</code> checks whether it got far enough. If it did, the neuron is on, and that answer is kept in a capture group for the next part to read.</p></div>
+<div><h2>What you are looking at</h2>
+<p>The grey blocks read single characters of your drawing. The coloured blocks are neurons that turned on, in the colour of the answer they favour most. The last column counts the votes and compares the totals.</p>
+<p>All of it comes from the capture groups of the one match. No other code decides anything. Point at the wall to read it.</p></div>
+<div><h2>Use it anywhere</h2>
+<p>The pattern needs 16 rows of 32 characters, <code>#</code> for ink and <code>.</code> for paper. The name of the group that matched is the answer:</p>
+<p><code>perl -0777 -ne 'BEGIN{open F,"regex.txt";$r=&lt;F&gt;} print keys %+ if /$r/s' cat.txt</code></p>
+<p>It also runs in JavaScript, Python and Java.</p></div>
+<div><h2>How good is it?</h2>
+<p>It names 90.2% of 12,000 doodles it never trained on, from Google's Quick, Draw! collection. It only knows twelve things, so anything else gets the closest of the twelve.</p>
+<p><a href="https://github.com/AyazAI/regexpressionist">Code, training scripts and the regex on GitHub</a></p></div>
+</section>

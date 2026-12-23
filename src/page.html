@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regexpressionist</title>
+<meta name="description" content="A neural network that is one regular expression. Draw something and the pattern names it.">
+<meta property="og:title" content="Regexpressionist">
+<meta property="og:description" content="A neural network that is one regular expression. Draw something and the pattern names it.">
+<meta property="og:image" content="https://ayazai.github.io/regexpressionist/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:"Londrina Solid";font-weight:900;src:url(data:font/woff2;base64,@@DISPLAY@@) format("woff2")}
+@font-face{font-family:"DM Mono";src:url(data:font/woff2;base64,@@MONO@@) format("woff2")}
+:root{--ink:#15130f;--wall:#fff;--quiet:#6a665c;--line:#15130f}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--wall);color:var(--ink);font:15px/1.55 "DM Mono",ui-monospace,monospace;color-scheme:light}
+main{max-width:1240px;margin:0 auto;padding:28px 24px 72px}
+h1,h2,#word{font-family:"Londrina Solid",Impact,sans-serif;font-weight:900;line-height:1;margin:0}
+h1{font-size:clamp(44px,8.6vw,104px);letter-spacing:.012em}
+.lede{margin:10px 0 26px;max-width:62ch;font-size:16px}
+.row{display:grid;grid-template-columns:300px 300px minmax(0,1fr);gap:28px;align-items:start}
+.label{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px;font-size:13px;color:var(--quiet)}
+.frame{position:relative;width:300px;height:300px;border:2px solid var(--line)}
+#pad{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#hint{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--quiet)}
+#text{display:block;width:100%;height:100%;border:0;margin:0;padding:4px 0 0 5px;resize:none;overflow:hidden;background:none;color:var(--ink);font:14.9px/18px "DM Mono",monospace;white-space:pre;border-radius:0}
+button{font:inherit;font-size:13px;color:var(--ink);background:none;border:0;border-bottom:2px solid var(--ink);padding:6px 0 2px;margin:8px 16px 0 0;cursor:pointer}
+button:hover{background:#ffd21f}
+:focus-visible{outline:3px solid #2f7de0;outline-offset:3px}
+#word{display:inline-block;font-size:clamp(56px,7.4vw,92px);padding:4px 14px 10px;margin-left:-2px;min-height:1.1em}
+#note{margin:6px 0 10px;font-size:13px;color:var(--quiet);min-height:1.55em}
+#bars{list-style:none;margin:0;padding:0;font-size:13px;line-height:15.5px}
+#bars li{display:grid;grid-template-columns:84px 1fr;color:var(--quiet)}
+#bars .top{color:var(--ink)}
+#bars i{display:block;height:9px;margin-top:3px}
+#bars b{display:block;height:100%;transform-origin:0 0;transform:scaleX(0)}
+.wallhead{display:flex;flex-wrap:wrap;gap:0 24px;justify-content:space-between;align-items:baseline;margin:30px 0 8px;font-size:13px;color:var(--quiet)}
+.wallhead button{margin:0}
+#wall{display:block;width:100%}
+#lens{position:fixed;z-index:5;pointer-events:none;background:var(--ink);color:#fff;padding:10px 12px;font-size:13px;line-height:1.35}
+#lens pre{margin:0;font:inherit}#lens span{display:block;margin-top:6px;color:#ffd21f}
+.how{margin-top:56px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 56px}
+h2{font-size:34px;margin-bottom:8px}
+.how p{margin:0 0 12px}
+code{background:#efede6;padding:1px 4px;overflow-wrap:anywhere}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}
+@media(max-width:1000px){.row{grid-template-columns:300px 300px;justify-content:start}.out{grid-column:1/-1}}
+@media(max-width:680px){main{padding:18px 16px 56px}.row{grid-template-columns:minmax(0,1fr);justify-items:start;gap:20px}.row>*{width:300px}.how{grid-template-columns:1fr}.lede{font-size:15px;margin-bottom:18px}.out{order:1}.text{order:2}}
+</style>
+</head>
+<body>
+<main>
+<h1>Regexpressionist</h1>
+<p class="lede">A neural network that is one regular expression. Draw one of the twelve things it knows, and the pattern tells you which one you drew.</p>
+<div class="row">
+  <section>
+    <p class="label"><span>You draw</span></p>
+    <div class="frame"><canvas id="pad" aria-label="Drawing pad"></canvas><span id="hint">Draw here</span></div>
+    <button id="clear">Clear</button><button id="example">Show me a doodle</button>
+  </section>
+  <section class="text">
+    <p class="label"><label for="text">It becomes text</label></p>
+    <div class="frame"><textarea id="text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea></div>
+    <button id="copytext">Copy the text</button>
+  </section>
+  <section class="out" aria-live="off">
+    <p class="label"><span>The regex says</span></p>
+    <div id="word" role="status">…</div>
+    <p id="note"></p>
+    <ul id="bars" aria-label="Votes for each answer"></ul>
+  </section>
+</div>
+<div class="wallhead"><span>The regex, all <span id="size"></span> characters. <span id="lit"></span>.</span><button id="copy">Copy the regex</button></div>
+<canvas id="wall" role="img" aria-label="The whole regular expression in tiny type. The parts that matched are highlighted."></canvas>
+<div id="lens" hidden><pre></pre><span></span></div>
+@@HOW@@
+</main>
+<script type="text/plain" id="regex">@@REGEX@@</script>
+<script type="application/json" id="examples">@@EXAMPLES@@</script>
+<script>
+@@APP@@
+</script>
+</body>
+</html>
